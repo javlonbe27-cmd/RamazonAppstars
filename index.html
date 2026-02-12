@@ -1,0 +1,308 @@
+Index.html<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RamazonApp Ultra Pro</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/bodymovin/5.12.2/lottie.min.js"></script>
+    <style>
+        :root { --gold: #f1c40f; --dark: #0a0a0a; --card: #161616; --green: #2ecc71; --red: #e74c3c; }
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body { margin: 0; background: var(--dark); color: white; font-family: 'Inter', sans-serif; overflow: hidden; height: 100vh; }
+
+        /* Eshik Sahnasi */
+        #door-overlay { position: fixed; inset: 0; background: #000; z-index: 1000; display: flex; flex-direction: column; align-items: center; justify-content: center; transition: 1s cubic-bezier(0.4, 0, 0.2, 1); }
+        #lottie-door { width: 350px; height: 350px; cursor: pointer; }
+        .door-info { text-align: center; margin-top: -20px; }
+        .door-info h2 { color: var(--gold); letter-spacing: 2px; text-transform: uppercase; }
+
+        /* Asosiy Ilova */
+        #main-app { display: none; height: 100vh; flex-direction: column; padding: 15px; overflow-y: auto; background: linear-gradient(to bottom, #0f0f0f, #000); }
+        header { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #222; margin-bottom: 20px; }
+        .logo { font-size: 20px; font-weight: 900; color: var(--gold); }
+        
+        /* Stats Panel */
+        .top-stats { display: flex; gap: 10px; margin-bottom: 20px; }
+        .stat-card { flex: 1; background: var(--card); padding: 15px; border-radius: 18px; border: 1px solid #222; text-align: center; }
+        .stat-card b { display: block; font-size: 18px; color: var(--gold); }
+
+        /* Menu Grid */
+        .menu-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .menu-item { background: var(--card); border: 1px solid #222; border-radius: 24px; padding: 25px 10px; text-align: center; position: relative; transition: 0.3s; cursor: pointer; overflow: hidden; }
+        .menu-item.locked { opacity: 0.3; filter: grayscale(1); }
+        .menu-item i { font-size: 32px; color: var(--gold); margin-bottom: 12px; }
+        .countdown { font-size: 10px; color: var(--green); margin-top: 8px; font-family: monospace; }
+        .lock-badge { position: absolute; top: 10px; right: 10px; font-size: 12px; color: var(--red); }
+
+        /* Modallar */
+        .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.95); display: none; align-items: center; justify-content: center; z-index: 2000; padding: 20px; }
+        .modal-content { background: #121212; border: 2px solid var(--gold); border-radius: 30px; padding: 25px; width: 100%; max-width: 450px; text-align: center; position: relative; }
+        
+        /* AI Chat Box */
+        #chat-box { height: 300px; overflow-y: auto; background: #000; border-radius: 15px; padding: 15px; margin-bottom: 15px; text-align: left; font-size: 14px; }
+        .chat-input-row { display: flex; gap: 10px; }
+        .chat-input-row input { flex: 1; background: #222; border: none; padding: 12px; border-radius: 10px; color: white; }
+
+        .btn { border: none; padding: 15px; border-radius: 15px; font-weight: bold; cursor: pointer; width: 100%; margin-top: 10px; transition: 0.2s; }
+        .btn-gold { background: var(--gold); color: black; }
+        .btn-close { background: #222; color: white; }
+
+        /* History */
+        #history-list { text-align: left; max-height: 200px; overflow-y: auto; margin: 15px 0; }
+        .history-item { padding: 8px; border-bottom: 1px solid #222; font-size: 12px; }
+    </style>
+</head>
+<body>
+
+<div id="door-overlay">
+    <div id="lottie-door" onclick="unlockDoor()"></div>
+    <div class="door-info">
+        <h2>RamazonApp Ultra</h2>
+        <p style="color: #666;">Eshikni ochish uchun bosing</p>
+    </div>
+</div>
+
+<div id="main-app">
+    <header>
+        <div class="logo">RAMAZONAPP STARS</div>
+        <div onclick="showHistory()" style="cursor:pointer"><i class="fas fa-box-open" style="color:var(--gold)"></i> Yutuqlarim</div>
+    </header>
+
+    <div class="top-stats">
+        <div class="stat-card">
+            <small>Yulduzlar</small>
+            <b id="stars-val">0</b>
+        </div>
+        <div class="stat-card">
+            <small>Imkoniyat</small>
+            <b id="limit-val">3</b>
+        </div>
+    </div>
+
+    <div class="menu-grid">
+        <div class="menu-item locked" id="m-chat" onclick="enterModule('chat')">
+            <i class="lock-badge fas fa-lock"></i>
+            <i class="fas fa-comments"></i><br>AI Chat
+            <div class="countdown" id="c-chat">Qulflangan</div>
+        </div>
+        <div class="menu-item locked" id="m-duo" onclick="enterModule('duo')">
+            <i class="lock-badge fas fa-lock"></i>
+            <i class="fas fa-book-quran"></i><br>Duolar
+            <div class="countdown" id="c-duo">Qulflangan</div>
+        </div>
+        <div class="menu-item locked" id="m-ism" onclick="enterModule('ism')">
+            <i class="lock-badge fas fa-lock"></i>
+            <i class="fas fa-id-badge"></i><br>Ism Sirlari
+            <div class="countdown" id="c-ism">Qulflangan</div>
+        </div>
+        <div class="menu-item locked" id="m-taom" onclick="enterModule('taom')">
+            <i class="lock-badge fas fa-lock"></i>
+            <i class="fas fa-utensils"></i><br>Retseptlar
+            <div class="countdown" id="c-taom">Qulflangan</div>
+        </div>
+    </div>
+
+    <button class="btn btn-close" onclick="lockApp()" style="margin-top: 30px;">
+        <i class="fas fa-door-closed"></i> Eshikni qulflash
+    </button>
+</div>
+
+<div class="modal" id="gift-modal">
+    <div class="modal-content">
+        <div id="lottie-win" style="width: 120px; margin: auto;"></div>
+        <h2 id="win-title" style="color: var(--gold);">YUTDINGIZ!</h2>
+        <p id="win-desc"></p>
+        <button class="btn btn-gold" id="win-action-btn" onclick="closeGiftModal()">ZO'R!</button>
+    </div>
+</div>
+
+<div class="modal" id="module-modal">
+    <div class="modal-content">
+        <div id="module-body"></div>
+        <button class="btn btn-close" onclick="closeModule()">Yopish</button>
+    </div>
+</div>
+
+<audio id="snd-door" src="https://assets.mixkit.co/active_storage/sfx/1071/1071-preview.mp3"></audio>
+<audio id="snd-win" src="https://assets.mixkit.co/active_storage/sfx/2019/2019-preview.mp3"></audio>
+
+<script>
+    const GROQ_KEY = "SIZNING_GROQ_API_KEY"; // Groq API kalitini shu yerga yozing
+    let stars = parseInt(localStorage.getItem('ra_stars_v3')) || 0;
+    let limits = 3;
+    let unlocked = JSON.parse(localStorage.getItem('ra_unlocked_v3')) || {}; // {chat: timestamp}
+    let history = JSON.parse(localStorage.getItem('ra_history_v3')) || [];
+
+    // Lottie Animatsiyalar
+    const doorAnim = lottie.loadAnimation({
+        container: document.getElementById('lottie-door'),
+        renderer: 'svg', loop: true, autoplay: true,
+        path: 'https://lottie.host/81a967a4-8456-4c46-953e-d90040777553/J7O6vK2M3R.json' 
+    });
+
+    function unlockDoor() {
+        if(limits <= 0) {
+            alert("Imkoniyat qolmadi! 1 ta do'stingizga ulashsangiz yana ochishingiz mumkin.");
+            window.open("https://t.me/share/url?url=RamazonAppda yutuqlar yutdim! @ramazonapp_bot");
+            limits = 1; updateUI(); return;
+        }
+        document.getElementById('snd-door').play();
+        document.getElementById('door-overlay').style.transform = "scale(1.5)";
+        document.getElementById('door-overlay').style.opacity = "0";
+        setTimeout(() => {
+            document.getElementById('door-overlay').style.display = "none";
+            document.getElementById('main-app').style.display = "flex";
+            generateGift();
+        }, 800);
+    }
+
+    function lockApp() {
+        document.getElementById('door-overlay').style.display = "flex";
+        setTimeout(() => {
+            document.getElementById('door-overlay').style.transform = "scale(1)";
+            document.getElementById('door-overlay').style.opacity = "1";
+            document.getElementById('main-app').style.display = "none";
+        }, 50);
+    }
+
+    function generateGift() {
+        limits--;
+        const r = Math.random();
+        let gift = {};
+
+        if (r < 0.4) { // STARS
+            const s = Math.floor(Math.random() * 4) + 1;
+            stars += s;
+            gift = { id: 'star', title: s + ' TA STARS!', desc: 'RamazonApp Stars to\'pladingiz! Reytingda ko\'tarilishingiz mumkin.', val: s };
+        } else if (r < 0.8) { // VAQTLIK MODUL
+            const mods = ['chat', 'duo', 'ism'];
+            const id = mods[Math.floor(Math.random() * mods.length)];
+            const duration = 24 * 60 * 60 * 1000; // 1 kun
+            unlocked[id] = new Date().getTime() + duration;
+            gift = { id, title: id.toUpperCase() + ' OCHILDI!', desc: 'Sizga ushbu bo\'lim 24 soatga bepul ochildi!', type: 'mod' };
+        } else { // RETSEPT
+            gift = { id: 'taom', title: 'PREMIUM KANAL!', desc: 'Ramazon retseptlari kanaliga bir umrlik kirish huquqi!', type: 'link', url: 'https://t.me/+gZDt7qvRxblkMTQy' };
+        }
+
+        saveData(gift);
+        showWin(gift);
+        updateUI();
+    }
+
+    function saveData(gift) {
+        localStorage.setItem('ra_stars_v3', stars);
+        localStorage.setItem('ra_unlocked_v3', JSON.stringify(unlocked));
+        history.push({ ...gift, date: new Date().toLocaleString() });
+        localStorage.setItem('ra_history_v3', JSON.stringify(history));
+    }
+
+    function showWin(gift) {
+        document.getElementById('snd-win').play();
+        const modal = document.getElementById('gift-modal');
+        document.getElementById('win-title').innerText = gift.title;
+        document.getElementById('win-desc').innerText = gift.desc;
+        const actBtn = document.getElementById('win-action-btn');
+        
+        if(gift.type === 'link') {
+            actBtn.innerText = "KANALGA KIRISH";
+            actBtn.onclick = () => window.open(gift.url);
+        } else {
+            actBtn.innerText = "ZO'R!";
+            actBtn.onclick = closeGiftModal;
+        }
+        modal.style.display = 'flex';
+        lottie.loadAnimation({
+            container: document.getElementById('lottie-win'),
+            renderer: 'svg', loop: false, autoplay: true,
+            path: 'https://lottie.host/86d4948a-807d-4c33-8a3c-b2586725832a/K4W6vA2N4T.json'
+        });
+    }
+
+    function updateUI() {
+        document.getElementById('stars-val').innerText = stars;
+        document.getElementById('limit-val').innerText = limits;
+        
+        const now = new Date().getTime();
+        ['chat', 'duo', 'ism', 'taom'].forEach(id => {
+            const item = document.getElementById('m-' + id);
+            const countdown = document.getElementById('c-' + id);
+            
+            if (id === 'taom' && history.some(h => h.id === 'taom')) {
+                item.classList.remove('locked');
+                countdown.innerText = "Bir umrlik";
+            } else if (unlocked[id] && unlocked[id] > now) {
+                item.classList.remove('locked');
+            } else {
+                item.classList.add('locked');
+                countdown.innerText = "Qulflangan";
+            }
+        });
+    }
+
+    // TESKARI VAQT (Countdown)
+    setInterval(() => {
+        const now = new Date().getTime();
+        for (let id in unlocked) {
+            const expire = unlocked[id];
+            const countdown = document.getElementById('c-' + id);
+            if (expire > now) {
+                const diff = expire - now;
+                const h = Math.floor(diff / 3600000);
+                const m = Math.floor((diff % 3600000) / 60000);
+                const s = Math.floor((diff % 60000) / 1000);
+                countdown.innerText = `Yopilishiga: ${h}:${m < 10 ? '0'+m : m}:${s < 10 ? '0'+s : s}`;
+            } else {
+                updateUI();
+            }
+        }
+    }, 1000);
+
+    function enterModule(id) {
+        if(document.getElementById('m-' + id).classList.contains('locked')) {
+            alert("Bo'lim qulflangan! Eshikni ochib yutib olishingiz kerak."); return;
+        }
+        const modal = document.getElementById('module-modal');
+        const body = document.getElementById('module-body');
+        modal.style.display = 'flex';
+
+        if(id === 'chat') {
+            body.innerHTML = `<h3>AI Chat</h3><div id="chat-box"></div><div class="chat-input-row"><input id="ai-msg" placeholder="Xabar..."><button onclick="callGroq()" style="width:50px; background:var(--gold); border:none; border-radius:10px;"><i class="fas fa-paper-plane"></i></button></div>`;
+        } else if(id === 'duo') {
+            body.innerHTML = `<h3>Duolar</h3><p>• Rizq duosi<br>• Iftorlik duosi<br>• Saharlik duosi</p>`;
+        } else if(id === 'taom') { window.open('https://t.me/+gZDt7qvRxblkMTQy'); }
+    }
+
+    async function callGroq() {
+        const input = document.getElementById('ai-msg');
+        const box = document.getElementById('chat-box');
+        const text = input.value; if(!text) return;
+        box.innerHTML += `<p><b>Siz:</b> ${text}</p>`;
+        input.value = "";
+        try {
+            const r = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+                method: "POST",
+                headers: { "Authorization": `Bearer ${GROQ_KEY}`, "Content-Type": "application/json" },
+                body: JSON.stringify({ model: "llama-3.3-70b-versatile", messages: [{role:"user", content: text}] })
+            });
+            const d = await r.json();
+            box.innerHTML += `<p><b>AI:</b> ${d.choices[0].message.content}</p>`;
+            box.scrollTop = box.scrollHeight;
+        } catch(e) { box.innerHTML += `<p style="color:red">Xatolik!</p>`; }
+    }
+
+    function showHistory() {
+        const modal = document.getElementById('module-modal');
+        const body = document.getElementById('module-body');
+        modal.style.display = 'flex';
+        let hContent = history.map(h => `<div class="history-item"><b>${h.title}</b> - ${h.date}</div>`).join('');
+        body.innerHTML = `<h3>Mening Yutuqlarim</h3><div id="history-list">${hContent || 'Hali yutuqlar yo\'q'}</div>`;
+    }
+
+    function closeGiftModal() { document.getElementById('gift-modal').style.display = 'none'; document.getElementById('lottie-win').innerHTML = ''; }
+    function closeModule() { document.getElementById('module-modal').style.display = 'none'; }
+    updateUI();
+</script>
+
+</body>
+</html>
